@@ -31,7 +31,6 @@ export default function ShoppingCart() {
 
   const t = translations[language];
 
-  // Load products
   useEffect(() => {
     setTimeout(() => {
       setProducts([
@@ -48,39 +47,43 @@ export default function ShoppingCart() {
     }, 500);
   }, []);
 
-  const showNotificationMessage = (message: string) => {
+  useEffect(() => {
+    if (notification) {
+      const timer = setTimeout(() => setNotification(null), 2500);
+      return () => clearTimeout(timer);
+    }
+  }, [notification]);
+
+  const showNotification = (message: string) => {
     setNotification(message);
-    setTimeout(() => setNotification(null), 2500);
   };
 
   const handleSearch = () => {
     if (!searchQuery.trim()) {
-      alert('Please enter a search query');
+      alert(t.enterKeyword);
       return;
     }
-
-    const filtered = products.filter(p =>
+    const filtered = products.filter((p) =>
       p.name.toLowerCase().includes(searchQuery.toLowerCase())
     );
-
     setFilteredProducts(filtered);
     setIsSearching(true);
   };
 
   const handleClearSearch = () => {
     setSearchQuery('');
-    setFilteredProducts([]);
     setIsSearching(false);
+    setFilteredProducts([]);
   };
 
   const addToCart = (productId: number) => {
-    const product = products.find(p => p.id === productId);
+    const product = products.find((p) => p.id === productId);
     if (!product) return;
 
-    setCart(prevCart => {
-      const existingItem = prevCart.find(item => item.product.id === productId);
+    setCart((prevCart) => {
+      const existingItem = prevCart.find((item) => item.product.id === productId);
       if (existingItem) {
-        return prevCart.map(item =>
+        return prevCart.map((item) =>
           item.product.id === productId
             ? { ...item, quantity: item.quantity + 1 }
             : item
@@ -89,198 +92,157 @@ export default function ShoppingCart() {
       return [...prevCart, { product, quantity: 1 }];
     });
 
-    showNotificationMessage(`✓ ${product.name} ${t.added}`);
-  };
-
-  const updateQuantity = (productId: number, change: number) => {
-    setCart(prevCart => {
-      const item = prevCart.find(i => i.product.id === productId);
-      if (!item) return prevCart;
-
-      const newQuantity = item.quantity + change;
-      if (newQuantity <= 0) {
-        setItemToRemove(productId);
-        setShowRemoveModal(true);
-        return prevCart;
-      }
-
-      return prevCart.map(i =>
-        i.product.id === productId ? { ...i, quantity: newQuantity } : i
-      );
-    });
+    showNotification(`✓ ${product.name} ${t.addedToCart}`);
   };
 
   const removeFromCart = (productId: number) => {
-    setCart(prevCart => prevCart.filter(item => item.product.id !== productId));
-    showNotificationMessage(t.removed);
+    setCart((prevCart) => prevCart.filter((item) => item.product.id !== productId));
+    showNotification(t.itemRemoved);
   };
 
-  const confirmRemove = () => {
-    if (itemToRemove !== null) {
-      removeFromCart(itemToRemove);
-      setShowRemoveModal(false);
-      setItemToRemove(null);
-    }
+  const updateQuantity = (productId: number, change: number) => {
+    setCart((prevCart) =>
+      prevCart
+        .map((item) =>
+          item.product.id === productId
+            ? { ...item, quantity: item.quantity + change }
+            : item
+        )
+        .filter((item) => item.quantity > 0)
+    );
   };
 
-  const handleCheckout = () => {
-    if (cart.length === 0) {
-      alert(t.empty);
-      return;
-    }
-    setShowCheckoutModal(true);
-  };
-
-  const confirmCheckout = () => {
-    setShowCheckoutModal(false);
-    setTimeout(() => {
-      setCart([]);
-      setCartOpen(false);
-      setShowSuccessModal(true);
-    }, 500);
-  };
-
-  const displayProducts = isSearching ? filteredProducts : products;
   const totalItems = cart.reduce((sum, item) => sum + item.quantity, 0);
   const totalPrice = cart.reduce((sum, item) => sum + item.product.price * item.quantity, 0);
 
+  const productsToShow = isSearching ? filteredProducts : products;
+
   return (
-    <div className="min-h-screen bg-white text-gray-900">
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="border-b border-gray-200 bg-white sticky top-0 z-40 shadow-sm">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex items-center justify-between">
-          <h1 className="text-2xl font-bold text-gray-900">{t.store}</h1>
+      <header className="sticky top-0 z-40 border-b bg-card">
+        <div className="flex items-center justify-between px-4 py-4 sm:px-6">
           <div className="flex items-center gap-4">
-            {/* Language Selector */}
+            <h1 className="text-2xl font-bold text-foreground">{t.storeName}</h1>
             <select
               value={language}
               onChange={(e) => setLanguage(e.target.value as Language)}
-              className="px-3 py-2 border border-gray-300 rounded-lg bg-white text-sm font-medium hover:border-gray-400 transition"
-              title={t.language}
+              className="rounded border border-input bg-background px-2 py-1 text-foreground"
             >
               <option value="en">English</option>
               <option value="zh">中文</option>
               <option value="es">Español</option>
             </select>
-
-            {/* Cart Button */}
-            <button
-              onClick={() => setCartOpen(!cartOpen)}
-              className="relative px-4 py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition"
-            >
-              🛒 {t.cart}
-              {totalItems > 0 && (
-                <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs font-bold rounded-full w-6 h-6 flex items-center justify-center">
-                  {totalItems}
-                </span>
-              )}
-            </button>
           </div>
+          <button
+            onClick={() => setCartOpen(!cartOpen)}
+            className="relative rounded bg-primary px-4 py-2 text-primary-foreground hover:opacity-90"
+          >
+            🛒 {t.cart}
+            {totalItems > 0 && (
+              <span className="absolute -right-2 -top-2 flex h-6 w-6 items-center justify-center rounded-full bg-red-500 text-xs font-bold text-white">
+                {totalItems}
+              </span>
+            )}
+          </button>
         </div>
       </header>
 
-      {/* Notification */}
-      {notification && (
-        <div className="fixed bottom-6 right-6 bg-green-600 text-white px-5 py-3 rounded-lg shadow-lg animate-in fade-in slide-in-from-right z-50">
-          {notification}
-        </div>
-      )}
+      {/* Main Content */}
+      <main className="flex">
+        {/* Products Section */}
+        <div className="flex-1 px-4 py-6 sm:px-6">
+          {/* Search Bar */}
+          <div className="mb-6 flex gap-2">
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
+              placeholder={t.searchPlaceholder}
+              className="flex-1 rounded border border-input bg-background px-3 py-2 text-foreground placeholder-muted-foreground focus:border-primary focus:outline-none"
+            />
+            <button
+              onClick={handleSearch}
+              className="rounded bg-primary px-4 py-2 text-primary-foreground hover:opacity-90"
+            >
+              {t.search}
+            </button>
+            <button
+              onClick={handleClearSearch}
+              className="rounded bg-muted px-4 py-2 text-muted-foreground hover:opacity-90"
+            >
+              {t.clear}
+            </button>
+          </div>
 
-      <div className="max-w-6xl mx-auto px-4 py-8">
-        {/* Search Bar */}
-        <div className="mb-8 flex gap-2">
-          <input
-            type="text"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            onKeyPress={(e) => e.key === 'Enter' && handleSearch()}
-            placeholder={t.searchPlaceholder}
-            className="flex-1 px-4 py-3 border-2 border-gray-300 rounded-lg focus:outline-none focus:border-green-600 transition"
-          />
-          <button
-            onClick={handleSearch}
-            className="px-6 py-3 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition"
-          >
-            {t.search}
-          </button>
-          <button
-            onClick={handleClearSearch}
-            className="px-6 py-3 bg-gray-400 text-white rounded-lg font-medium hover:bg-gray-500 transition"
-          >
-            {t.clear}
-          </button>
-        </div>
+          {/* Loading State */}
+          {loading && (
+            <div className="text-center text-muted-foreground">{t.loading}</div>
+          )}
 
-        {/* Products Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          {loading ? (
-            <div className="col-span-full text-center py-12 text-gray-500">Loading...</div>
-          ) : displayProducts.length === 0 ? (
-            <div className="col-span-full text-center py-12 text-gray-500">{t.noResults}</div>
-          ) : (
-            displayProducts.map(product => (
-              <div key={product.id} className="bg-gray-50 rounded-lg overflow-hidden shadow-md hover:shadow-lg transition">
-                <div className="bg-gray-200 h-48 flex items-center justify-center text-gray-400">
-                  📦 Image
-                </div>
-                <div className="p-4">
-                  <h3 className="font-semibold text-gray-900 mb-2">{product.name}</h3>
-                  <div className="text-lg font-bold text-gray-900 mb-4">
-                    {t.priceLabel} {product.price}
+          {/* Products Grid */}
+          {!loading && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              {productsToShow.map((product) => (
+                <div
+                  key={product.id}
+                  className="rounded border border-border bg-card p-4 shadow-sm hover:shadow-md transition-shadow"
+                >
+                  <div className="mb-3 h-32 bg-muted flex items-center justify-center rounded text-muted-foreground">
+                    📦 {t.image}
                   </div>
+                  <h3 className="mb-2 font-semibold text-foreground">{product.name}</h3>
+                  <p className="mb-3 text-lg font-bold text-primary">NT$ {product.price}</p>
                   <button
                     onClick={() => addToCart(product.id)}
-                    className="w-full py-2 bg-green-600 text-white rounded font-medium hover:bg-green-700 transition"
+                    className="w-full rounded bg-primary px-3 py-2 text-primary-foreground hover:opacity-90"
                   >
                     {t.addToCart}
                   </button>
                 </div>
-              </div>
-            ))
+              ))}
+            </div>
+          )}
+
+          {/* No Results */}
+          {!loading && isSearching && productsToShow.length === 0 && (
+            <div className="text-center text-muted-foreground">{t.noResults}</div>
           )}
         </div>
-      </div>
 
-      {/* Cart Sidebar */}
-      {cartOpen && (
-        <>
-          <div
-            className="fixed inset-0 bg-black bg-opacity-50 z-40"
-            onClick={() => setCartOpen(false)}
-          />
-          <aside className="fixed right-0 top-0 h-full w-96 bg-white shadow-2xl z-50 flex flex-col overflow-hidden">
-            <div className="flex items-center justify-between p-6 border-b border-gray-200">
-              <h2 className="text-xl font-bold text-gray-900">{t.cart}</h2>
-              <button
-                onClick={() => setCartOpen(false)}
-                className="text-2xl text-gray-500 hover:text-gray-700"
-              >
-                ✕
-              </button>
+        {/* Cart Sidebar */}
+        <div
+          className={`fixed inset-y-0 right-0 w-96 transform bg-card shadow-lg transition-transform duration-300 ease-in-out ${
+            cartOpen ? 'translate-x-0' : 'translate-x-full'
+          } border-l border-border`}
+        >
+          <div className="flex h-full flex-col">
+            <div className="border-b border-border px-6 py-4">
+              <h2 className="text-xl font-bold text-foreground">{t.cart}</h2>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-6">
+            {/* Cart Items */}
+            <div className="flex-1 overflow-y-auto px-6 py-4">
               {cart.length === 0 ? (
-                <p className="text-center text-gray-500 py-8">{t.empty}</p>
+                <p className="text-center text-muted-foreground">{t.emptyCart}</p>
               ) : (
                 <div className="space-y-4">
-                  {cart.map(item => (
-                    <div key={item.product.id} className="flex items-center gap-4 p-3 bg-gray-50 rounded-lg">
-                      <div className="flex-1">
-                        <h4 className="font-semibold text-gray-900 text-sm">{item.product.name}</h4>
-                        <p className="text-gray-600 text-sm">{t.priceLabel} {item.product.price}</p>
-                      </div>
-                      <div className="flex items-center gap-2">
+                  {cart.map((item) => (
+                    <div key={item.product.id} className="border-b border-border pb-4">
+                      <p className="font-semibold text-foreground">{item.product.name}</p>
+                      <p className="text-sm text-muted-foreground">NT$ {item.product.price}</p>
+                      <div className="mt-2 flex items-center gap-2">
                         <button
                           onClick={() => updateQuantity(item.product.id, -1)}
-                          className="px-2 py-1 bg-gray-300 text-gray-800 rounded hover:bg-gray-400"
+                          className="rounded bg-muted px-2 py-1 text-sm text-muted-foreground hover:opacity-90"
                         >
                           −
                         </button>
-                        <span className="w-8 text-center font-medium">{item.quantity}</span>
+                        <span className="w-8 text-center text-foreground">{item.quantity}</span>
                         <button
                           onClick={() => updateQuantity(item.product.id, 1)}
-                          className="px-2 py-1 bg-gray-300 text-gray-800 rounded hover:bg-gray-400"
+                          className="rounded bg-muted px-2 py-1 text-sm text-muted-foreground hover:opacity-90"
                         >
                           +
                         </button>
@@ -289,7 +251,7 @@ export default function ShoppingCart() {
                             setItemToRemove(item.product.id);
                             setShowRemoveModal(true);
                           }}
-                          className="ml-2 px-2 py-1 bg-red-600 text-white rounded hover:bg-red-700"
+                          className="ml-auto rounded bg-red-500 px-2 py-1 text-sm text-white hover:opacity-90"
                         >
                           ✕
                         </button>
@@ -300,43 +262,67 @@ export default function ShoppingCart() {
               )}
             </div>
 
+            {/* Cart Footer */}
             {cart.length > 0 && (
-              <div className="border-t border-gray-200 p-6 space-y-4">
-                <div className="flex items-center justify-between text-lg font-bold">
-                  <span>{t.total}:</span>
-                  <span>{t.priceLabel} {totalPrice}</span>
+              <div className="border-t border-border px-6 py-4 space-y-3">
+                <div className="flex justify-between text-lg font-bold text-foreground">
+                  <span>{t.total}</span>
+                  <span>NT$ {totalPrice}</span>
                 </div>
                 <button
-                  onClick={handleCheckout}
-                  className="w-full py-3 bg-green-600 text-white rounded-lg font-bold hover:bg-green-700 transition"
+                  onClick={() => setShowCheckoutModal(true)}
+                  className="w-full rounded bg-primary px-4 py-2 text-primary-foreground hover:opacity-90"
                 >
                   {t.checkout}
                 </button>
               </div>
             )}
-          </aside>
-        </>
+          </div>
+        </div>
+
+        {/* Overlay */}
+        {cartOpen && (
+          <div
+            className="fixed inset-0 z-20 bg-black/50"
+            onClick={() => setCartOpen(false)}
+          />
+        )}
+      </main>
+
+      {/* Notification */}
+      {notification && (
+        <div className="fixed bottom-6 right-6 z-50 animate-in slide-in-from-right rounded bg-primary px-4 py-3 text-primary-foreground shadow-lg">
+          {notification}
+        </div>
       )}
 
       {/* Checkout Modal */}
       {showCheckoutModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-2xl p-8 max-w-sm mx-4">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.confirmCheckout}</h2>
-            <p className="text-gray-600 mb-4">{t.confirmCheckoutMsg}</p>
-            <p className="text-lg font-semibold text-gray-900 mb-6">
-              {t.totalAmount}: {t.priceLabel} {totalPrice}
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="rounded bg-card p-6 shadow-lg">
+            <h2 className="mb-4 text-xl font-bold text-foreground">{t.confirmCheckout}</h2>
+            <p className="mb-4 text-foreground">{t.confirmCheckoutMessage}</p>
+            <p className="mb-6 text-lg font-bold text-primary">
+              {t.totalAmount}: NT$ {totalPrice}
             </p>
-            <div className="flex gap-4">
+            <div className="flex gap-3">
               <button
                 onClick={() => setShowCheckoutModal(false)}
-                className="flex-1 py-2 border border-gray-300 text-gray-900 rounded-lg font-medium hover:bg-gray-50 transition"
+                className="flex-1 rounded border border-input bg-muted px-4 py-2 text-muted-foreground hover:opacity-90"
               >
                 {t.cancel}
               </button>
               <button
-                onClick={confirmCheckout}
-                className="flex-1 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition"
+                onClick={() => {
+                  setShowCheckoutModal(false);
+                  setShowSuccessModal(true);
+                  setTimeout(() => {
+                    setCart([]);
+                    setShowSuccessModal(false);
+                    setCartOpen(false);
+                  }, 1500);
+                }}
+                className="flex-1 rounded bg-red-500 px-4 py-2 text-white hover:opacity-90"
               >
                 {t.confirmCheckout}
               </button>
@@ -347,22 +333,27 @@ export default function ShoppingCart() {
 
       {/* Remove Modal */}
       {showRemoveModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-2xl p-8 max-w-sm mx-4">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.confirmRemove}</h2>
-            <p className="text-gray-600 mb-6">{t.confirmRemoveMsg}</p>
-            <div className="flex gap-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="rounded bg-card p-6 shadow-lg">
+            <h2 className="mb-4 text-xl font-bold text-foreground">{t.removeItem}</h2>
+            <p className="mb-6 text-foreground">{t.removeConfirm}</p>
+            <div className="flex gap-3">
               <button
                 onClick={() => setShowRemoveModal(false)}
-                className="flex-1 py-2 border border-gray-300 text-gray-900 rounded-lg font-medium hover:bg-gray-50 transition"
+                className="flex-1 rounded border border-input bg-muted px-4 py-2 text-muted-foreground hover:opacity-90"
               >
                 {t.cancel}
               </button>
               <button
-                onClick={confirmRemove}
-                className="flex-1 py-2 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition"
+                onClick={() => {
+                  if (itemToRemove) {
+                    removeFromCart(itemToRemove);
+                  }
+                  setShowRemoveModal(false);
+                }}
+                className="flex-1 rounded bg-red-500 px-4 py-2 text-white hover:opacity-90"
               >
-                {t.confirmRemove}
+                {t.confirm}
               </button>
             </div>
           </div>
@@ -371,13 +362,13 @@ export default function ShoppingCart() {
 
       {/* Success Modal */}
       {showSuccessModal && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-          <div className="bg-white rounded-lg shadow-2xl p-8 max-w-sm mx-4 text-center">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">{t.success}</h2>
-            <p className="text-gray-600 mb-6">{t.successMsg}</p>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
+          <div className="rounded bg-card p-6 shadow-lg text-center">
+            <h2 className="mb-2 text-xl font-bold text-foreground">✓ {t.checkoutSuccess}</h2>
+            <p className="mb-6 text-foreground">{t.thankYou}</p>
             <button
               onClick={() => setShowSuccessModal(false)}
-              className="w-full py-2 bg-green-600 text-white rounded-lg font-medium hover:bg-green-700 transition"
+              className="w-full rounded bg-primary px-4 py-2 text-primary-foreground hover:opacity-90"
             >
               {t.done}
             </button>
