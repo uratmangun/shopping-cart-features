@@ -10,8 +10,8 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: 'v0 App',
-  description: 'Created with v0',
+  title: 'Shopping Cart',
+  description: 'Multi-language shopping cart with React',
   generator: 'v0.app',
   icons: {
     icon: [
